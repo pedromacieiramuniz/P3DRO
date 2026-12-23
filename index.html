@@ -63,6 +63,7 @@
      <label>Bloco<input id="bloco" required></label>
      <label>Apartamento<input id="apto" required></label>
     </div>
+    <label>Cor<select id="cor" required></select></label>
     <label>Forma de pagamento<select id="pag"><option>Pix</option><option>Dinheiro</option></select></label>
     <button>Enviar pedido pelo WhatsApp</button>
    </form>
@@ -75,6 +76,7 @@
   <button id="entrar">Entrar</button>
   <div id="painel" hidden>
    <label>Seu WhatsApp (55 + DDD + número)<input id="zap" inputmode="numeric"></label>
+   <label>Cores disponíveis (separe por vírgula)<input id="cores" placeholder="Azul, Branco, Preto"></label>
    <div id="lista"></div>
    <button class="claro" id="novo">+ Adicionar produto</button>
    <button id="salvar">Salvar no site</button>
@@ -95,7 +97,10 @@ function el(tag, props = {}, ...filhos){
   return e;
 }
 
+const listaCores = () => (dados.cores || "Azul, Branco").split(",").map(c => c.trim()).filter(Boolean);
+
 function mostrar(){
+  $("cor").replaceChildren(new Option("Escolha a cor", ""), ...listaCores().map(c => new Option(c, c)));
   $("grade").replaceChildren(...dados.itens.map(p => {
     const botao = el("button", {type:"button", textContent:"Quero este"});
     botao.onclick = () => {
@@ -128,7 +133,7 @@ $("form").onsubmit = e => {
   if(!dados.zap) return alert("A loja ainda não cadastrou o WhatsApp.");
   const onde = tipo === "escola" ? "Turma: " + $("turma").value
     : "Bloco: " + $("bloco").value + ", apartamento: " + $("apto").value;
-  const texto = `Olá! Quero pedir: ${escolhido.nome} - R$ ${escolhido.preco}\nNome: ${$("nome").value}\n${onde}\nPagamento: ${$("pag").value}`;
+  const texto = `Olá! Quero pedir: ${escolhido.nome} - R$ ${escolhido.preco}\nNome: ${$("nome").value}\n${onde}\nCor: ${$("cor").value}\nPagamento: ${$("pag").value}`;
   location.href = "https://wa.me/" + dados.zap + "?text=" + encodeURIComponent(texto);
 };
 
@@ -183,6 +188,7 @@ $("entrar").onclick = async () => {
       dados = await atual.json();
     } else if(r.status !== 404) throw 0;
     $("zap").value = dados.zap;
+    $("cores").value = listaCores().join(", ");
     $("painel").hidden = false;
     $("aviso").textContent = "";
     listar();
@@ -193,6 +199,7 @@ $("novo").onclick = () => { dados.itens.push({nome:"", preco:"", foto:""}); list
 
 $("salvar").onclick = async () => {
   dados.zap = $("zap").value.replace(/\D/g, "");
+  dados.cores = $("cores").value;
   $("aviso").textContent = "Salvando...";
   const content = await new Promise(ok => {
     const f = new FileReader();
