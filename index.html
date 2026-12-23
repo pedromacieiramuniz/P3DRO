@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>P3DRO | Impressão 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&display=swap">
 <style>
  *{box-sizing:border-box}
  body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#0b2455}
@@ -25,13 +26,27 @@
  footer{text-align:center;padding:24px}
  a{color:#1456d9}
  [hidden]{display:none!important}
+
+ body{background-color:#f5f8fe;background-image:radial-gradient(#1456d933 2px,transparent 2px),repeating-linear-gradient(45deg,#fff 0 14px,#e3edff 14px 28px);background-size:22px 22px,auto}
+ header{background:none;color:#0b2455;padding:28px 20px 40px}
+ .logo{width:56px;height:56px;border-radius:50%;background:#1456d9;color:#fff;margin:0 auto 28px;display:grid;place-items:center;font:700 1.1rem Georgia,serif}
+ h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:500}
+ h1{font-size:clamp(2.2rem,8vw,3.4rem)}
+ header p{max-width:360px;margin:16px auto 24px;line-height:1.6}
+ h2{text-align:center;color:#1456d9;font-size:1.8rem}
+ .grade{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 18px}
+ .item{border:0;border-radius:0;background:none}
+ .item img{border-radius:4px}
+ .item b{font:italic 1.05rem Georgia,serif}
+ .item p{margin:4px 0 10px}
+ .item button{background:none;color:#1456d9;padding:8px 18px;border-radius:30px}
 </style>
 </head>
 <body translate="no">
-<header><h1>P3DRO</h1><p>Peças feitas em impressora 3D. Escolha a sua!</p></header>
+<header><div class="logo">P3</div><h1><i>Oi!</i> Somos a P3DRO</h1><p>Peças criadas em impressora 3D, feitas com capricho para você.</p><a href="#grade" onclick="document.getElementById('grade').scrollIntoView({behavior:'smooth'});return false">Ver produtos</a></header>
 <main>
  <section id="loja">
-  <h2>1. Escolha o produto</h2>
+  <h2>Galeria de produtos</h2>
   <div class="grade" id="grade">Carregando...</div>
   <div class="caixa" id="pedido" hidden>
    <h2 id="escolhido"></h2>
