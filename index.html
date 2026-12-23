@@ -58,7 +58,7 @@
    <form id="form" hidden>
     <h3 id="titulo"></h3>
     <label>Nome<input id="nome" required></label>
-    <div id="escola"><label>Turma<input id="turma" required></label></div>
+    <div id="escola"><label>Série<select id="serie" required><option value="">Escolha a série</option></select></label><label>Turma<input id="turma" required></label></div>
     <div id="predio" class="duas">
      <label>Bloco<input id="bloco" required></label>
      <label>Apartamento<input id="apto" required></label>
@@ -99,6 +99,9 @@ function el(tag, props = {}, ...filhos){
 
 const listaCores = () => (dados.cores || "Azul, Branco").split(",").map(c => c.trim()).filter(Boolean);
 
+for(let i = 1; i <= 9; i++) $("serie").add(new Option(i + "º ano do Fundamental"));
+for(let i = 1; i <= 3; i++) $("serie").add(new Option(i + "º ano do Ensino Médio"));
+
 function mostrar(){
   $("grade").replaceChildren(...dados.itens.map(p => {
     const botao = el("button", {type:"button", textContent:"Quero este"});
@@ -129,14 +132,14 @@ document.querySelectorAll("[data-tipo]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tipo]").forEach(x => x.classList.toggle("claro", x !== b));
   for(const g of ["escola","predio"]){
     $(g).hidden = g !== tipo;
-    $(g).querySelectorAll("input").forEach(i => i.disabled = g !== tipo);
+    $(g).querySelectorAll("input,select").forEach(i => i.disabled = g !== tipo);
   }
 });
 
 $("form").onsubmit = e => {
   e.preventDefault();
   if(!dados.zap) return alert("A loja ainda não cadastrou o WhatsApp.");
-  const onde = tipo === "escola" ? "Turma: " + $("turma").value
+  const onde = tipo === "escola" ? "Série: " + $("serie").value + "\nTurma: " + $("turma").value
     : "Bloco: " + $("bloco").value + ", apartamento: " + $("apto").value;
   const texto = `Olá! Quero pedir: ${escolhido.nome} - R$ ${escolhido.preco}\nNome: ${$("nome").value}\n${onde}\nCores: ${[...$("escolhaCores").querySelectorAll("select")].map(x => x.value).filter(Boolean).join(", ")}\nPagamento: ${$("pag").value}`;
   location.href = "https://wa.me/" + dados.zap + "?text=" + encodeURIComponent(texto);
