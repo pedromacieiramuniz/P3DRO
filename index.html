@@ -97,7 +97,7 @@ function el(tag, props = {}, ...filhos){
   return e;
 }
 
-const listaCores = () => (dados.cores || "Azul, Branco").split(",").map(c => c.trim()).filter(Boolean);
+const listaCores = p => (p?.cores || dados.cores || "Azul, Branco").split(",").map(c => c.trim()).filter(Boolean);
 
 function mostrar(){
   $("cor").replaceChildren(new Option("Escolha a cor", ""), ...listaCores().map(c => new Option(c, c)));
@@ -105,6 +105,7 @@ function mostrar(){
     const botao = el("button", {type:"button", textContent:"Quero este"});
     botao.onclick = () => {
       escolhido = p;
+      $("cor").replaceChildren(new Option("Escolha a cor", ""), ...listaCores(p).map(c => new Option(c, c)));
       $("escolhido").textContent = p.nome + " - R$ " + p.preco;
       $("pedido").hidden = false;
       $("pedido").scrollIntoView({behavior:"smooth"});
@@ -165,6 +166,11 @@ function listar(){
     const preco = el("input", {value:p.preco, placeholder:"Preço, ex: 15,00"});
     const foto = el("input", {type:"file", accept:"image/*"});
     const previa = el("img", {src:p.foto || "", width:90});
+    const cores = el("input", {value:p.cores || "", placeholder:"Cores deste produto, ex: Azul, Preto"});
+    const total = el("small");
+    const contar = () => total.textContent = p.cores ? listaCores(p).length + " cor(es)" : "Vazio: usa as cores gerais";
+    cores.oninput = () => { p.cores = cores.value; contar(); };
+    contar();
     const apagar = el("button", {className:"claro", textContent:"Apagar produto"});
     nome.oninput = () => p.nome = nome.value;
     preco.oninput = () => p.preco = preco.value;
@@ -173,7 +179,7 @@ function listar(){
       catch { alert("Não consegui abrir essa foto. Tente JPG ou PNG."); }
     };
     apagar.onclick = () => { if(confirm("Apagar este produto?")){ dados.itens.splice(i, 1); listar(); } };
-    return el("div", {className:"caixa"}, previa, foto, nome, preco, apagar);
+    return el("div", {className:"caixa"}, previa, foto, nome, preco, cores, total, el("br"), apagar);
   }));
 }
 
