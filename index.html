@@ -3,67 +3,207 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loja 3D</title>
+<meta name="color-scheme" content="light">
+<title>P3DRO | Impressão 3D</title>
 <style>
-  body{margin:0;font-family:system-ui,sans-serif;background:#eef2f7;color:#14213d}
-  main{max-width:480px;margin:auto;padding:24px}
-  h1{font-size:2rem;margin:0 0 4px;border-bottom:6px double #1d5bd6;padding-bottom:10px}
-  label{display:block;margin-top:16px;font-weight:600}
-  input,select,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;margin-top:6px;border:2px solid #14213d;border-radius:6px;background:#fff;color:#14213d}
-  button{margin-top:24px;background:#1d5bd6;color:#fff;font-weight:700;cursor:pointer}
-  [hidden]{display:none}
+ *{box-sizing:border-box}
+ body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#0b2455}
+ header{background:#1456d9;color:#fff;padding:36px 20px;text-align:center;
+  background-image:repeating-linear-gradient(0deg,transparent 0 7px,#ffffff1c 7px 9px)}
+ h1{margin:0;font-size:3rem}
+ main{max-width:860px;margin:auto;padding:20px}
+ .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+ .item{border:2px solid #d6e3ff;border-radius:14px;overflow:hidden;background:#fff;padding:0 0 10px;text-align:center}
+ .item img{width:100%;aspect-ratio:1;object-fit:cover;background:#eaf1ff;display:block}
+ .item b{display:block;margin:8px}
+ button,input,select{font:inherit;padding:12px;border-radius:10px;border:2px solid #b9cdfa;color:#0b2455;background:#fff;max-width:100%}
+ input,select{width:100%;margin:4px 0 12px}
+ button{background:#1456d9;border-color:#1456d9;color:#fff;font-weight:700;cursor:pointer}
+ button.claro{background:#fff;color:#1456d9}
+ .caixa{background:#eef4ff;border-radius:14px;padding:18px;margin-top:20px}
+ .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ footer{text-align:center;padding:24px}
+ a{color:#1456d9}
+ [hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body translate="no">
+<header><h1>P3DRO</h1><p>Peças feitas em impressora 3D. Escolha a sua!</p></header>
 <main>
-  <h1>Loja 3D</h1>
-  <p>Escolha a peça e mande o pedido pelo WhatsApp.</p>
-  <form id="pedido">
-    <label>Item <select id="item" required></select></label>
-    <label>Seu nome <input id="nome" required></label>
-    <label>Você é
-      <select id="tipo">
-        <option value="escola">Estudante do colégio</option>
-        <option value="predio">Morador do prédio</option>
-      </select>
-    </label>
-    <div id="escola"><label>Turma <input id="turma" required></label></div>
-    <div id="predio" hidden>
-      <label>Apartamento <input id="apto" required disabled></label>
-      <label>Bloco <input id="bloco" required disabled></label>
+ <section id="loja">
+  <h2>1. Escolha o produto</h2>
+  <div class="grade" id="grade">Carregando...</div>
+  <div class="caixa" id="pedido" hidden>
+   <h2 id="escolhido"></h2>
+   <h3>2. Você é:</h3>
+   <div class="duas">
+    <button type="button" class="claro" data-tipo="escola">Estudante</button>
+    <button type="button" class="claro" data-tipo="predio">Morador do prédio</button>
+   </div>
+   <form id="form" hidden>
+    <h3 id="titulo"></h3>
+    <label>Nome<input id="nome" required></label>
+    <div id="escola"><label>Turma<input id="turma" required></label></div>
+    <div id="predio" class="duas">
+     <label>Bloco<input id="bloco" required></label>
+     <label>Apartamento<input id="apto" required></label>
     </div>
+    <label>Forma de pagamento<select id="pag"><option>Pix</option><option>Dinheiro</option></select></label>
     <button>Enviar pedido pelo WhatsApp</button>
-  </form>
+   </form>
+  </div>
+ </section>
+
+ <section id="admin" hidden>
+  <h2>Painel do dono</h2>
+  <label>Chave do GitHub<input id="chave" type="password"></label>
+  <button id="entrar">Entrar</button>
+  <div id="painel" hidden>
+   <label>Seu WhatsApp (55 + DDD + número)<input id="zap" inputmode="numeric"></label>
+   <div id="lista"></div>
+   <button class="claro" id="novo">+ Adicionar produto</button>
+   <button id="salvar">Salvar no site</button>
+  </div>
+  <p id="aviso"></p>
+  <a href="#">Voltar à loja</a>
+ </section>
 </main>
+<footer><a href="#admin">Área do dono</a></footer>
 <script>
-// ===== MUDE AQUI =====
-const WHATSAPP = "(55)2197692-7599"; // 55 + 21 + 97692-7599 só números
-const ITENS = [
-  "Chaveiro - R$ 10",
-  "Placa decorativa - R$ 30",
-  "Miniatura - R$ 10"
-];
-// =====================
-
+const API = "https://api.github.com/repos/pedromacieiramuniz/P3DRO/contents/produtos.json";
 const $ = id => document.getElementById(id);
-ITENS.forEach(i => $("item").add(new Option(i, i)));
+let dados = {zap:"", itens:[]}, escolhido, tipo, sha;
 
-$("tipo").onchange = () => {
-  for (const grupo of ["escola", "predio"]) {
-    const ativo = $("tipo").value === grupo;
-    $(grupo).hidden = !ativo;
-    $(grupo).querySelectorAll("input").forEach(c => c.disabled = !ativo);
+function el(tag, props = {}, ...filhos){
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...filhos);
+  return e;
+}
+
+function mostrar(){
+  $("grade").replaceChildren(...dados.itens.map(p => {
+    const botao = el("button", {type:"button", textContent:"Quero este"});
+    botao.onclick = () => {
+      escolhido = p;
+      $("escolhido").textContent = p.nome + " - R$ " + p.preco;
+      $("pedido").hidden = false;
+      $("pedido").scrollIntoView({behavior:"smooth"});
+    };
+    return el("div", {className:"item"},
+      el("img", {src:p.foto || "", alt:p.nome}),
+      el("b", {textContent:p.nome}),
+      el("p", {textContent:"R$ " + p.preco}), botao);
+  }));
+  if(!dados.itens.length) $("grade").textContent = "Em breve, novos produtos!";
+}
+
+document.querySelectorAll("[data-tipo]").forEach(b => b.onclick = () => {
+  tipo = b.dataset.tipo;
+  $("form").hidden = false;
+  $("titulo").textContent = b.textContent;
+  document.querySelectorAll("[data-tipo]").forEach(x => x.classList.toggle("claro", x !== b));
+  for(const g of ["escola","predio"]){
+    $(g).hidden = g !== tipo;
+    $(g).querySelectorAll("input").forEach(i => i.disabled = g !== tipo);
   }
+});
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  if(!dados.zap) return alert("A loja ainda não cadastrou o WhatsApp.");
+  const onde = tipo === "escola" ? "Turma: " + $("turma").value
+    : "Bloco: " + $("bloco").value + ", apartamento: " + $("apto").value;
+  const texto = `Olá! Quero pedir: ${escolhido.nome} - R$ ${escolhido.preco}\nNome: ${$("nome").value}\n${onde}\nPagamento: ${$("pag").value}`;
+  location.href = "https://wa.me/" + dados.zap + "?text=" + encodeURIComponent(texto);
 };
 
-$("pedido").onsubmit = e => {
-  e.preventDefault();
-  const onde = $("tipo").value === "escola"
-    ? "Turma: " + $("turma").value
-    : "Apartamento: " + $("apto").value + ", bloco: " + $("bloco").value;
-  const texto = "Olá! Quero pedir: " + $("item").value + "\nNome: " + $("nome").value + "\n" + onde;
-  location.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(texto);
+// ---------- Painel do dono ----------
+function github(url, opcoes = {}, formato = "application/vnd.github+json"){
+  return fetch(url, {cache:"no-store", ...opcoes,
+    headers:{Authorization:"Bearer " + $("chave").value.trim(), Accept:formato}});
+}
+
+function reduzir(arquivo){
+  return new Promise((ok, erro) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 600 / Math.max(img.width, img.height));
+      const c = el("canvas", {width:img.width * k, height:img.height * k});
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", .8));
+    };
+    img.onerror = erro;
+    img.src = URL.createObjectURL(arquivo);
+  });
+}
+
+function listar(){
+  $("lista").replaceChildren(...dados.itens.map((p, i) => {
+    const nome = el("input", {value:p.nome, placeholder:"Nome do produto"});
+    const preco = el("input", {value:p.preco, placeholder:"Preço, ex: 15,00"});
+    const foto = el("input", {type:"file", accept:"image/*"});
+    const previa = el("img", {src:p.foto || "", width:90});
+    const apagar = el("button", {className:"claro", textContent:"Apagar produto"});
+    nome.oninput = () => p.nome = nome.value;
+    preco.oninput = () => p.preco = preco.value;
+    foto.onchange = async () => {
+      try { p.foto = previa.src = await reduzir(foto.files[0]); }
+      catch { alert("Não consegui abrir essa foto. Tente JPG ou PNG."); }
+    };
+    apagar.onclick = () => { if(confirm("Apagar este produto?")){ dados.itens.splice(i, 1); listar(); } };
+    return el("div", {className:"caixa"}, previa, foto, nome, preco, apagar);
+  }));
+}
+
+$("entrar").onclick = async () => {
+  $("aviso").textContent = "Entrando...";
+  try {
+    const r = await github(API);
+    if(r.ok){
+      sha = (await r.json()).sha;
+      const atual = await github(API, {}, "application/vnd.github.raw+json");
+      if(!atual.ok) throw 0;
+      dados = await atual.json();
+    } else if(r.status !== 404) throw 0;
+    $("zap").value = dados.zap;
+    $("painel").hidden = false;
+    $("aviso").textContent = "";
+    listar();
+  } catch { $("aviso").textContent = "Não deu para entrar. Confira a chave."; }
 };
+
+$("novo").onclick = () => { dados.itens.push({nome:"", preco:"", foto:""}); listar(); };
+
+$("salvar").onclick = async () => {
+  dados.zap = $("zap").value.replace(/\D/g, "");
+  $("aviso").textContent = "Salvando...";
+  const content = await new Promise(ok => {
+    const f = new FileReader();
+    f.onload = () => ok(f.result.split(",")[1]);
+    f.readAsDataURL(new Blob([JSON.stringify(dados)]));
+  });
+  try {
+    const r = await github(API, {method:"PUT", body:JSON.stringify({message:"Atualiza produtos", content, sha})});
+    if(!r.ok) throw 0;
+    sha = (await r.json()).content.sha;
+    $("aviso").textContent = "Salvo! O site atualiza em 1 ou 2 minutos.";
+    mostrar();
+  } catch { $("aviso").textContent = "Não salvou. Confira a permissão da chave e tente entrar de novo."; }
+};
+
+function pagina(){
+  const dono = location.hash === "#admin";
+  $("admin").hidden = !dono;
+  $("loja").hidden = dono;
+}
+onhashchange = pagina;
+pagina();
+fetch("produtos.json", {cache:"no-store"})
+  .then(r => r.ok ? r.json() : dados)
+  .then(d => { dados = d; mostrar(); })
+  .catch(mostrar);
 </script>
 </body>
 </html>
