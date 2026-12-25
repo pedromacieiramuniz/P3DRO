@@ -52,10 +52,23 @@
  footer{width:fit-content;padding:10px 20px}
  .logo{margin-bottom:14px}
  .caixa{padding:12px}
+
+ header{min-height:78vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
+ header>*{animation:sobe .8s ease both}
+ header h1{animation-delay:.2s} header p{animation-delay:.4s} header #abrir{animation-delay:.6s}
+ header .logo{width:96px;height:96px;font-size:2rem;animation:sobe .8s ease both,flutua 3s 1s ease-in-out infinite}
+ #abrir{font-size:1.1rem;padding:14px 34px;border-radius:40px}
+ body:not(.aberto) main{display:none}
+ body.aberto header,body.admin header{display:none}
+ body.admin main{display:block}
+ body.aberto main{animation:sobe .6s ease both}
+ @keyframes sobe{from{opacity:0;transform:translateY(30px)}}
+ @keyframes flutua{50%{transform:translateY(-10px)}}
+ @media (prefers-reduced-motion:reduce){header>*,header .logo,body.aberto main{animation:none}}
 </style>
 </head>
 <body translate="no">
-<header><div class="logo">P3</div><h1><i>Oi!</i> Somos a P3DRO</h1><p>Peças criadas em impressora 3D, feitas com capricho para você.</p><a href="#grade" onclick="document.getElementById('grade').scrollIntoView({behavior:'smooth'});return false">Ver produtos</a></header>
+<header><div class="logo">P3</div><h1><i>Oi!</i> Somos a P3DRO</h1><p>Uma lojinha de peças feitas em impressora 3D. Escolha o produto, a cor e peça pelo WhatsApp.</p><button id="abrir">Ver produtos ↓</button></header>
 <main>
  <section id="loja">
   <h2>Galeria de produtos</h2>
@@ -295,7 +308,9 @@ function pagina(){
   const dono = location.hash === "#admin";
   $("admin").hidden = !dono;
   $("loja").hidden = dono;
+  document.body.classList.toggle("admin", dono);
 }
+$("abrir").onclick = () => { document.body.classList.add("aberto"); scrollTo(0, 0); };
 onhashchange = pagina;
 pagina();
 fetch("produtos.json", {cache:"no-store"})
