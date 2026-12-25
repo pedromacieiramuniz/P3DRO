@@ -73,8 +73,10 @@
 
  <section id="admin" hidden>
   <h2>Painel do dono</h2>
-  <label>Chave do GitHub<input id="chave" type="password"></label>
+  <label id="primeira">Chave do GitHub (só na primeira vez)<input id="chave" type="password"></label>
+  <label>PIN de 6 números<input id="pin" type="password" inputmode="numeric" maxlength="6"></label>
   <button id="entrar">Entrar</button>
+  <button id="esqueci" class="claro">Esqueci o PIN</button>
   <div id="painel" hidden>
    <label>Seu WhatsApp (55 + DDD + número)<input id="zap" inputmode="numeric"></label>
    <label>Cores disponíveis (separe por vírgula)<input id="cores" placeholder="Azul, Branco, Preto"></label>
@@ -188,7 +190,7 @@ function listar(){
   }));
 }
 
-$("entrar").onclick = async () => {
+async function entrar(){
   $("aviso").textContent = "Entrando...";
   try {
     const r = await github(API);
@@ -204,7 +206,58 @@ $("entrar").onclick = async () => {
     $("aviso").textContent = "";
     listar();
   } catch { $("aviso").textContent = "Não deu para entrar. Confira a chave."; }
+}
+
+// A chave fica guardada neste aparelho, embaralhada com o PIN
+const COFRE = "p3dro-cofre";
+const ler = () => { try { return JSON.parse(localStorage.getItem(COFRE)); } catch { return null; } };
+const gravar = v => { try { v ? localStorage.setItem(COFRE, JSON.stringify(v)) : localStorage.removeItem(COFRE); return true; } catch { return false; } };
+
+async function segredo(pin, sal){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt:sal, iterations:600000, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+
+function ajustar(){
+  $("esqueci").hidden = !ler();
+  $("primeira").hidden = !!ler();
+}
+
+$("entrar").onclick = async () => {
+  const pin = $("pin").value, cofre = ler();
+  if(!/^\d{6}$/.test(pin)) return $("aviso").textContent = "O PIN precisa ter 6 números.";
+  $("aviso").textContent = "Entrando...";
+  if(cofre){
+    try {
+      const chave = await crypto.subtle.decrypt({name:"AES-GCM", iv:new Uint8Array(cofre.iv)},
+        await segredo(pin, new Uint8Array(cofre.sal)), new Uint8Array(cofre.dados));
+      $("chave").value = new TextDecoder().decode(chave);
+    } catch {
+      cofre.erros = (cofre.erros || 0) + 1;
+      gravar(cofre.erros >= 5 ? null : cofre);
+      ajustar();
+      return $("aviso").textContent = cofre.erros >= 5
+        ? "Muitas tentativas. Cole a chave de novo e crie um PIN."
+        : "PIN errado. Restam " + (5 - cofre.erros) + " tentativas.";
+    }
+  }
+  await entrar();
+  if($("painel").hidden) return;
+  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const cifrado = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await segredo(pin, sal),
+    new TextEncoder().encode($("chave").value.trim()));
+  gravar({sal:[...sal], iv:[...iv], dados:[...new Uint8Array(cifrado)]});
+  $("pin").value = "";
 };
+
+$("esqueci").onclick = () => {
+  gravar(null);
+  $("chave").value = $("pin").value = "";
+  ajustar();
+  $("aviso").textContent = "Cole a chave do GitHub e crie um PIN novo.";
+};
+ajustar();
 
 $("novo").onclick = () => { dados.itens.push({nome:"", preco:"", foto:""}); listar(); };
 
