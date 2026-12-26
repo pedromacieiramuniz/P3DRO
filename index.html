@@ -65,10 +65,22 @@
  @keyframes sobe{from{opacity:0;transform:translateY(30px)}}
  @keyframes flutua{50%{transform:translateY(-10px)}}
  @media (prefers-reduced-motion:reduce){header>*,header .logo,body.aberto main{animation:none}}
+
+ header{position:relative;overflow:hidden;border:3px solid #1456d9}
+ .impressora{width:170px;height:120px;border:6px solid #0b2455;border-bottom-width:14px;border-radius:10px;position:relative;margin:4px 0 18px}
+ .impressora i{position:absolute;left:55px;bottom:0;width:48px;background:repeating-linear-gradient(#1456d9 0 5px,#6f9cff 5px 7px);height:56px;animation:imprime 5s linear infinite}
+ .impressora b{position:absolute;top:0;left:66px;width:26px;height:22px;background:#0b2455;clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);animation:bico 1s ease-in-out infinite alternate}
+ @keyframes imprime{from{height:0}}
+ @keyframes bico{from{translate:-22px}to{translate:22px}}
+ .selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+ .selos span{background:#e3edff;border:2px solid #b9cdfa;border-radius:30px;padding:8px 14px;font-weight:600;font-size:.9rem}
+ header .cubo{position:absolute;width:30px;height:30px;background:#1456d9;opacity:.5;animation:gira 7s ease-in-out infinite;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+ @keyframes gira{50%{transform:translateY(-22px) rotate(120deg)}}
+ @media (prefers-reduced-motion:reduce){.impressora i,.impressora b,header .cubo{animation:none}}
 </style>
 </head>
 <body translate="no">
-<header><div class="logo">P3</div><h1><i>Oi!</i> Somos a P3DRO</h1><p>Uma lojinha de peças feitas em impressora 3D. Escolha o produto, a cor e peça pelo WhatsApp.</p><button id="abrir">Ver produtos ↓</button></header>
+<header><div class="logo">P3</div><div class="impressora" aria-hidden="true"><b></b><i></i></div><h1><i>Oi!</i> Somos a P3DRO</h1><p>Uma lojinha de peças feitas em impressora 3D. Escolha o produto, a cor e peça pelo WhatsApp.</p><button id="abrir">Ver produtos ↓</button><div class="selos"><span>🖨️ Feito em 3D</span><span>🎨 Escolha a cor</span><span>💬 Peça pelo WhatsApp</span></div><span class="cubo" style="top:6%;left:7%;animation-delay:-0s" aria-hidden="true"></span><span class="cubo" style="top:14%;right:9%;animation-delay:-2s" aria-hidden="true"></span><span class="cubo" style="top:46%;left:3%;animation-delay:-4s" aria-hidden="true"></span><span class="cubo" style="top:58%;right:4%;animation-delay:-1s" aria-hidden="true"></span><span class="cubo" style="bottom:6%;left:12%;animation-delay:-3s" aria-hidden="true"></span><span class="cubo" style="bottom:9%;right:14%;animation-delay:-5s" aria-hidden="true"></span></header>
 <main>
  <section id="loja">
   <h2>Galeria de produtos</h2>
